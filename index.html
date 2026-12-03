@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Police Misconduct Files</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a newsroom data app, sober and exact
+   IDEA the released FOIA case file: stamped verdicts, record numbers, links to the scans
+   PICTURE one row per agency, its complaints drawn as stacked verdict blocks
+   COLOUR white ground, black ink, signal red for improper conduct, grey cleared, amber not investigated
+   TYPE Archivo wide 800 for heads and numerals + Archivo text
+   LAYOUT finding and figures across the top, agency chart + allegation bars below, then the officer table; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#ececec);--mute:light-dark(#5b5f66,#a2a7ae);--line:light-dark(#d9dadc,#2b2d30);--panel:light-dark(#f4f4f2,#17181a);--red:light-dark(#d6001c,#ff3b4f);--ok:light-dark(#9aa1a8,#6b7076);--ni:light-dark(#e09a00,#f0b429)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mast{border-bottom:6px solid var(--ink);padding-block:14px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+.mast b{font-stretch:115%;font-weight:850;font-size:20px;letter-spacing:-.01em}
+.mast nav{display:flex;gap:18px;flex-wrap:wrap}
+.mast nav a{font-weight:600;text-decoration:none;padding:10px 0}
+.mast nav a[aria-current]{border-bottom:3px solid var(--red)}
+h1,h2,h3{font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,52px);max-width:24ch}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:14px}
+h3{font-size:18px;margin-bottom:10px}
+.dek{font-size:17px;max-width:64ch;margin:14px 0 0;color:var(--mute)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));margin-top:26px;border-top:1px solid var(--line)}
+.figs div{padding:14px 16px 4px 0}
+.figs strong{display:block;font-stretch:115%;font-weight:850;font-size:clamp(30px,3.6vw,44px);line-height:1;font-variant-numeric:tabular-nums}
+.figs span{font-size:14px;color:var(--mute)}
+.figs .hot strong{color:var(--red)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:28px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:4px 0 12px}
+.key i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.ag{display:grid;grid-template-columns:minmax(8em,11em) minmax(0,1fr) 2.5em;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);width:100%;background:none;border-inline:0;border-top:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:44px}
+.ag:hover{background:var(--panel)}
+.ag.on{box-shadow:inset 4px 0 0 var(--red)}
+.ag .blk{display:flex;flex-wrap:wrap;gap:3px}
+.ag .blk i{width:16px;height:22px;display:block}
+.ag em{font-style:normal;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--mute);margin-top:8px}
+.panel{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ctl{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));gap:12px;align-items:end}
+@media(max-width:900px){.ctl{grid-template-columns:repeat(2,minmax(0,1fr))}.ctl .q{grid-column:1/-1}}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+input,select,textarea{font:16px Archivo,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--mute);border-radius:2px;background:var(--bg);color:var(--ink)}
+button{font:600 15px Archivo,sans-serif;min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:2px;cursor:pointer}
+button:hover{background:var(--ink);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.chip{font-size:14px;padding:4px 10px;border:1px solid var(--line);border-radius:20px;background:var(--bg)}
+.bars div{display:grid;grid-template-columns:minmax(9em,13em) minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:15px;padding:5px 0}
+.bars .tr{height:16px;display:flex}
+.bars .tr i{display:block;height:100%}
+.bars em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink);padding:8px}
+td{border-bottom:1px solid var(--line);padding:9px 8px;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nw{white-space:nowrap}
+.stamp{display:inline-block;font-size:12px;font-weight:700;padding:2px 7px;border:2px solid currentColor;border-radius:2px;white-space:nowrap}
+.mini{display:flex;height:10px;width:100%;min-width:80px}
+.mini i{display:block;height:100%}
+.caveat{border-left:4px solid var(--red);padding:10px 14px;background:var(--panel);font-size:15px;margin:18px 0;max-width:75ch}
+.ohead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:30px;align-items:end}
+@media(max-width:760px){.ohead{grid-template-columns:minmax(0,1fr)}}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:15px;margin-top:14px}
+.meta dt{color:var(--mute)}.meta dd{margin:0}
+.tl{position:relative;border-bottom:1px solid var(--ink);margin:10px 8px 30px}
+.tl span{position:absolute;bottom:-24px;font-size:13px;color:var(--mute);transform:translateX(-50%)}
+.tl i{position:absolute;width:14px;height:14px;border-radius:50%;transform:translate(-50%,50%)}
+.prose{max-width:70ch}
+.desc{margin:6px 0 0;font-size:15px;line-height:1.5;max-width:60ch}
+@media(max-width:600px){.stack td:has(.desc){display:block;text-align:left}.stack td:has(.desc)::before{display:block}}
+.prose p{margin:0 0 14px}
+details{margin-top:18px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+textarea{min-height:160px;font-size:14px;font-family:ui-monospace,monospace}
+code{overflow-wrap:anywhere;font-size:14px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.bars .tr{transition:width .4s ease}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left;flex:none}.stack td:empty{display:none}.bars div,.ag{grid-template-columns:minmax(6.5em,8em) minmax(0,1fr) 2em}.ag .blk i{width:12px;height:18px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band" style="padding-block:0">
+ <div class="wrap mast"><b>The Misconduct Files</b>
+  <nav><a href="#overview" id="nv-o">Database</a><a href="#methodology" id="nv-m">How we did this</a></nav></div>
+</header>
+
+<main>
+<section id="v-home">
+ <div class="band" style="padding-bottom:20px"><div class="wrap">
+  <h1 id="hl">Loading the records…</h1>
+  <p class="dek" id="dek"></p>
+  <div class="figs" id="figs"></div>
+  <div class="grid2">
+   <div><h3>Complaints by agency and verdict</h3><div class="key" id="key"></div><div id="ags"></div><p class="note">Each block is one officer named in one complaint. Tap an agency to filter; tap again to clear.</p></div>
+   <div><h3>What officers were accused of</h3><div class="bars" id="tb"></div><p class="note">Red share of each bar ended in a finding of improper conduct.</p>
+    <h3 style="margin-top:26px">Discipline handed out</h3><div class="bars" id="db"></div></div>
+  </div>
+ </div></div>
+
+ <div class="band panel" id="search"><div class="wrap">
+  <h2>Look up an officer</h2>
+  <div class="ctl">
+   <div class="q"><label for="q">Officer name</label><input id="q" type="search" placeholder="e.g. Coleman" autocomplete="off"></div>
+   <div><label for="fa">Agency</label><select id="fa"></select></div>
+   <div><label for="fy">Year</label><select id="fy"></select></div>
+   <div><label for="ft">Complaint type</label><select id="ft"></select></div>
+   <div><label for="fo">Verdict</label><select id="fo"></select></div>
+  </div>
+  <div class="row" id="active"></div>
+ </div></div>
+
+ <div class="band"><div class="wrap">
+  <h3 id="rh">Officers</h3>
+  <div class="scroll"><table class="stack" id="ot"><thead><tr><th>Officer</th><th>Agency</th><th class="n">Complaints</th><th class="n">Improper</th><th>Most recent</th><th style="min-width:110px">Verdicts</th></tr></thead><tbody></tbody></table></div>
+  <div class="row"><button id="more">Show more officers</button><span class="note" id="cnt"></span></div>
+ </div></div>
+</section>
+
+<section id="v-off" hidden><div class="band"><div class="wrap" id="off"></div></div></section>
+
+<section id="v-meth" hidden><div class="band"><div class="wrap">
+ <h1>How we built this database</h1>
+ <p class="dek">Every complaint here comes from records released by a police department under the Illinois Freedom of Information Act. Records link to the scanned documents archived at the Internet Archive.</p>
+ <div class="grid2">
+  <div class="prose">
+   <h3>What the verdicts mean</h3>
+   <p><b>Improper conduct:</b> the department found the officer violated policy. Where the finding covered only part of the complaint, the record says which part. <b>Proper conduct:</b> the department found the officer acted within policy. <b>Not investigated:</b> the records show no investigation of the complaint.</p>
+   <h3>Matching officers</h3>
+   <p>The records do not include badge numbers, so officers are matched by name within each agency. Where the records use another name for the same officer, it is shown in parentheses.</p>
+   <h3>Incidents with more than one officer</h3>
+   <p>When one complaint named several officers, each officer's verdict and discipline is listed separately, so counts here are officer complaints, not incidents.</p>
+   <h3>Limits</h3>
+   <p>The data covers only what each department released. Complaints resolved informally or withheld are missing, and a location marked Unknown was not stated in the records. A complaint is an allegation; only a finding of improper conduct means the department concluded misconduct occurred.</p>
+  </div>
+  <div><h3>Records requests</h3><p class="note" style="margin-top:0">Every agency asked, including those that refused.</p><div class="scroll"><table class="stack" id="ft2"><thead><tr><th>Agency</th><th>Response</th><th>Status</th><th class="n">Incidents</th></tr></thead><tbody></tbody></table></div>
+  </div>
+ </div>
+</div></div></section>
+</main>
+
+<footer class="band panel"><div class="wrap note">The Misconduct Files · Records released under the Illinois Freedom of Information Act, archived at the Internet Archive. To report an error, send the incident number and what is wrong.</div></footer>
+
+<script>
+{
+let REQ=[];
+
+const OUT=['Improper conduct','Proper conduct','Not investigated'];
+const OC={'Improper conduct':'var(--red)','Proper conduct':'var(--ok)','Not investigated':'var(--ni)'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+let O=[],C=[],shown=25,agf='';
+
+function verdict(v){const s=v.trim(),l=s.toLowerCase().replace('impropoer','improper');
+ if(l.startsWith('improper'))return['Improper conduct',(s.match(/\((.+)\)/)||[])[1]||''];
+ if(l.startsWith('proper'))return['Proper conduct',''];
+ if(l.startsWith('not inv'))return['Not investigated',''];return[s||'Unknown','']}
+function disc(d){const l=d.toLowerCase();if(!l||l==='none')return'None';if(l.includes('termin'))return'Termination';if(l.includes('suspen'))return'Suspension';if(l.includes('written'))return'Written reprimand';if(l.includes('take-home'))return'Loss of take-home car';if(l.includes('warning')&&!l.includes('verbal'))return'Formal warning';return'Verbal counseling or warning'}
+function link(u){u=u.trim().replace(/ /g,'%20');if(!u)return'';if(!/^https?:\/\//.test(u))u='https://archive.org/details/'+u;if(!/\/mode\/1up$/.test(u)&&u.includes('archive.org'))u+='/mode/1up';return /^https:\/\//.test(u)?u:''}
+
+function build(rows){const om=new Map();O=[];C=[];
+ rows.forEach(r=>{const[id,u,date,loc,ag,off,type,ver,dis,desc]=r.map(x=>String(x??'').trim());if(!off&&!ag)return;
+  const name=off.replace(/\s*\(.*\)\s*/,'').trim()||'Unnamed',aka=(off.match(/\((.+)\)/)||[])[1]||'';const key=slug(ag)+'--'+slug(name);
+  let o=om.get(key);if(!o){o={id:key,name,aka,agency:ag||'Unknown agency'};om.set(key,o);O.push(o)}else if(aka&&!o.aka)o.aka=aka;
+  const[v,vn]=verdict(ver);C.push({id,oid:key,date,loc:loc||'Unknown',type:type||'Unspecified',outcome:v,vnote:vn,discipline:dis||'None',dcat:disc(dis),url:link(u),desc:desc||''})})}
+
+function parseCSV(t){const rows=[];let row=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+  else if(ch==='"')q=true;else if(ch===','){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=ch}
+ if(f||row.length){row.push(f);rows.push(row)}return rows.filter(x=>x.some(v=>v.trim()))}
+function loadCSV(t){const rows=parseCSV(t);if(rows.length<2)throw new Error('Need a header row and at least one record.');
+ const h=rows[0].map(x=>x.trim().toLowerCase());const col=n=>h.indexOf(n);
+ const want=['incident id (internal)','link (internal)','date (internal)','location','agency','officer','complaint type','verdict','discipline'];
+ const miss=want.filter(n=>col(n)<0);if(miss.length)throw new Error('Missing columns: '+miss.join(', '));
+ const dcol=col('description');const data=rows.slice(1).map(r=>want.map(n=>r[col(n)]??'').concat(dcol<0?'':(r[dcol]??''))).filter(r=>r[5].trim()||r[4].trim());if(!data.length)throw new Error('No rows with an officer or agency.');build(data);return data.length}
+
+const yr=c=>c.date.slice(0,4);
+let offMap=new Map();const off=id=>offMap.get(id);
+const cnt=(a,k)=>a.reduce((m,x)=>(m[x[k]]=(m[x[k]]||0)+1,m),{});
+
+function opts(){const set=(id,lab,vals)=>{$(id).innerHTML='<option value="">'+lab+'</option>'+vals.map(v=>'<option>'+esc(v)+'</option>').join('')};
+ set('fa','All agencies',[...new Set(O.map(o=>o.agency))].sort());set('fy','All years',[...new Set(C.map(yr))].filter(Boolean).sort().reverse());
+ set('ft','All types',[...new Set(C.map(c=>c.type))].sort());set('fo','All verdicts',[...new Set([...OUT,...C.map(c=>c.outcome)])].filter(v=>C.some(c=>c.outcome===v)))}
+
+function filt(skipA){const q=$('q').value.trim().toLowerCase(),a=$('fa').value,y=$('fy').value,t=$('ft').value,o=$('fo').value;
+ return C.filter(c=>{const p=off(c.oid);return(!a||p.agency===a)&&(skipA||!agf||p.agency===agf)&&(!y||yr(c)===y)&&(!t||c.type===t)&&(!o||c.outcome===o)&&(!q||p.name.toLowerCase().includes(q)||p.aka.toLowerCase().includes(q))})}
+
+const col=o=>OC[o]||'var(--mute)';
+const mini=m=>{const t=Object.values(m).reduce((s,v)=>s+v,0)||1;return '<div class="mini" aria-hidden="true">'+Object.keys(m).sort((a,b)=>OUT.indexOf(a)-OUT.indexOf(b)).map(k=>'<i style="width:'+(m[k]/t*100)+'%;background:'+col(k)+'"></i>').join('')+'</div>'};
+const stamp=c=>'<span class="stamp" style="color:'+(c.outcome==='Proper conduct'?'var(--mute)':col(c.outcome))+'">'+esc(c.outcome)+'</span>'+(c.vnote?'<br><span class="note">'+esc(c.vnote)+'</span>':'');
+const bars=(id,obj,redKey)=>{const e=Object.entries(obj).sort((a,b)=>b[1].n-a[1].n),m=Math.max(1,...e.map(x=>x[1].n));
+ $(id).innerHTML=e.map(([k,v])=>'<div><span>'+esc(k)+'</span><span class="tr" style="width:'+(v.n/m*100)+'%">'+(redKey?'<i style="width:'+(v.r/v.n*100)+'%;background:var(--red)"></i><i style="flex:1;background:var(--ok)"></i>':'<i style="flex:1;background:var(--ink)"></i>')+'</span><em>'+v.n+'</em></div>').join('')||'<p class="note">Nothing to show.</p>'};
+
+function render(){const f=filt(),oc=cnt(f,'outcome'),imp=oc['Improper conduct']||0,ni=oc['Not investigated']||0;
+ const inc=new Set(f.map(c=>c.id)).size,ags=new Set(f.map(c=>off(c.oid).agency));
+ const offs=new Map();f.forEach(c=>{const e=offs.get(c.oid)||{n:0,m:{},last:''};e.n++;e.m[c.outcome]=(e.m[c.outcome]||0)+1;if(c.date>e.last)e.last=c.date;offs.set(c.oid,e)});
+ const fil=$('q').value||$('fa').value||$('fy').value||$('ft').value||$('fo').value||agf;
+ const tc={};f.forEach(c=>{const x=tc[c.type]??={n:0,r:0,ni:0};x.n++;if(c.outcome==='Improper conduct')x.r++;if(c.outcome==='Not investigated')x.ni++});
+ const cleared=Object.entries(tc).filter(([k,v])=>v.n>=3&&v.r===0).sort((a,b)=>b[1].n-a[1].n)[0];
+ $('hl').textContent=f.length?(cleared?'None of the '+cleared[1].n+' '+cleared[0].toLowerCase()+' complaints ended in a finding of misconduct':pct(imp,f.length)+'% of '+(fil?'matching ':'')+'complaints ended in a finding of improper conduct'):'No complaints match these filters';
+ $('dek').textContent=f.length?(f.length+' officer complaints from '+inc+' incidents at '+ags.size+' agenc'+(ags.size===1?'y':'ies')+(fil?' match your filters':'')+'. Departments found improper conduct in '+imp+' ('+pct(imp,f.length)+'%) and did not investigate '+ni+'.'+(cleared&&cleared[1].ni?' '+cleared[1].ni+' of the '+cleared[0].toLowerCase()+' complaints were never investigated.':'')+' Search any officer to see each complaint and the original records.'):'Try removing a filter.';
+ $('figs').innerHTML=[[f.length,'officer complaints'],[offs.size,'officers named'],[imp,'improper conduct','hot'],[ni,'not investigated'],[ags.size,'agencies']].map(x=>'<div class="'+(x[2]||'')+'"><strong>'+x[0]+'</strong><span>'+x[1]+'</span></div>').join('');
+ $('key').innerHTML=Object.keys(OC).map(k=>'<span><i style="background:'+OC[k]+'"></i>'+k+' '+(oc[k]||0)+'</span>').join('');
+ const fa=filt(true),ga={};fa.forEach(c=>(ga[off(c.oid).agency]??=[]).push(c));
+ $('ags').innerHTML=Object.entries(ga).sort((a,b)=>b[1].length-a[1].length).map(([a,cs])=>'<button class="ag'+(agf===a?' on':'')+'" data-a="'+esc(a)+'" aria-pressed="'+(agf===a)+'"><span>'+esc(a)+'</span><span class="blk">'+cs.slice().sort((x,y)=>OUT.indexOf(x.outcome)-OUT.indexOf(y.outcome)).map(c=>'<i style="background:'+col(c.outcome)+'" title="'+esc(off(c.oid).name+' · '+c.type+' · '+c.outcome)+'"></i>').join('')+'</span><em>'+cs.length+'</em></button>').join('')||'<p class="note">No agencies match.</p>';
+ if(!$('fa').value&&!agf&&!$('q').value){const den=REQ.filter(q=>q[3]==='Denied');$('ags').insertAdjacentHTML('beforeend',den.map(q=>'<div class="ag" style="cursor:default"><span>'+esc(q[0])+'</span><span class="note" style="margin:0">Records request denied</span><em>–</em></div>').join(''))}
+ bars('tb',tc,true);
+ const dc={};f.filter(c=>c.outcome==='Improper conduct').forEach(c=>(dc[c.dcat]??={n:0}).n++);bars('db',dc,false);
+ $('rh').textContent=offs.size+' officer'+(offs.size===1?'':'s')+(fil?' match':' in the database');
+ const list=[...offs.entries()].sort((a,b)=>b[1].n-a[1].n||(b[1].m['Improper conduct']||0)-(a[1].m['Improper conduct']||0)||off(a[0]).name.localeCompare(off(b[0]).name));
+ $('ot').tBodies[0].innerHTML=list.length?list.slice(0,shown).map(([id,e])=>{const o=off(id);
+  return '<tr><td><a href="#officer-'+esc(id)+'"><b>'+esc(o.name)+'</b></a>'+(o.aka?'<br><span class="note">Also named '+esc(o.aka)+'</span>':'')+'</td><td>'+esc(o.agency)+'</td><td class="n">'+e.n+'</td><td class="n">'+(e.m['Improper conduct']||0)+'</td><td class="nw">'+esc(e.last)+'</td><td>'+mini(e.m)+'</td></tr>'}).join(''):'<tr><td colspan="6">No officers match. Check the spelling or clear a filter.</td></tr>';
+ $('more').hidden=shown>=offs.size;$('cnt').textContent=offs.size?'Showing '+Math.min(shown,offs.size)+' of '+offs.size:'';
+ const chips=[$('q').value&&'Name: '+$('q').value,$('fa').value,$('fy').value,$('ft').value,$('fo').value,agf&&'Agency: '+agf].filter(Boolean);
+ $('active').innerHTML=chips.length?chips.map(c=>'<span class="chip">'+esc(c)+'</span>').join('')+'<button id="clr">Clear filters</button>':'<span class="note">Showing every complaint. Filters update the charts and the table.</span>'}
+
+function officer(id){const o=off(id);if(!o){$('off').innerHTML='<h1>Officer not found</h1><p><a href="#overview">Back to the database</a></p>';return}
+ const cs=C.filter(c=>c.oid===id).sort((a,b)=>b.date.localeCompare(a.date)),m=cnt(cs,'outcome');
+ const ys=[...new Set(C.map(yr))].filter(Boolean).sort(),y0=+ys[0],y1=+ys[ys.length-1]+1,stack={};
+ const dots=cs.map(c=>{const p=c.date.split('-').map(Number),x=((p[0]+((p[1]||1)-1)/12+((p[2]||1)-1)/365)-y0)/(y1-y0)*100,k=c.date.slice(0,7),h=(stack[k]=(stack[k]||0)+1);
+  return '<i title="'+esc(c.date+' · '+c.type+' · '+c.outcome)+'" style="left:'+x+'%;bottom:'+(h*18-4)+'px;background:'+col(c.outcome)+'"></i>'}).join('');
+ const ticks=ys.map(y=>'<span style="left:'+((y-y0)/(y1-y0)*100)+'%">'+esc(y)+'</span>').join('');
+ const hmax=Math.max(1,...Object.values(stack));
+ $('off').innerHTML='<p><a href="#overview">← All officers</a></p><div class="ohead"><div><h1>'+esc(o.name)+'</h1><dl class="meta"><dt>Agency</dt><dd>'+esc(o.agency)+'</dd>'+(o.aka?'<dt>Also named</dt><dd>'+esc(o.aka)+'</dd>':'')+'<dt>Most recent</dt><dd>'+esc(cs[0]?.date||'–')+'</dd></dl></div>'+
+  '<div class="figs" style="margin:0"><div><strong>'+cs.length+'</strong><span>complaints</span></div><div class="hot"><strong>'+(m['Improper conduct']||0)+'</strong><span>improper conduct</span></div><div><strong>'+(m['Not investigated']||0)+'</strong><span>not investigated</span></div></div></div>'+
+  '<h3 style="margin-top:30px">Complaints over time</h3><div class="key">'+Object.keys(OC).map(k=>'<span><i style="background:'+OC[k]+'"></i>'+k+' '+(m[k]||0)+'</span>').join('')+'</div><div class="tl" style="height:'+(hmax*18+30)+'px">'+dots+ticks+'</div>'+
+  '<p class="caveat">A complaint is an allegation. Only a finding of improper conduct means the department concluded misconduct occurred. Each record links to the documents the department released.</p>'+
+  '<h3>Every complaint on file</h3><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Complaint</th><th>Verdict</th><th>Discipline</th><th>Location</th><th>Records</th></tr></thead><tbody>'+
+  cs.map(c=>'<tr><td class="nw">'+esc(c.date)+'</td><td>'+esc(c.type)+(c.desc?'<p class="desc">'+esc(c.desc)+'</p>':'')+'</td><td>'+stamp(c)+'</td><td>'+esc(c.discipline)+'</td><td>'+esc(c.loc)+'</td><td>'+(c.url?'<a href="'+esc(c.url)+'" rel="noopener">Incident '+esc(c.id)+'</a>':esc(c.id))+'</td></tr>').join('')+'</tbody></table></div>';
+ document.title=o.name+' · Misconduct Files'}
+
+function meth(){$('ft2').tBodies[0].innerHTML=REQ.map(q=>'<tr><td><b>'+esc(q[0])+'</b>'+(q[6]?'<br><span class="note">'+esc(q[6])+'</span>':'')+'</td><td class="nw">'+esc(q[2]||'–')+'</td><td>'+(q[3]==='Denied'?'<span class="stamp" style="color:var(--red)">Denied</span>'+(q[4]?'<br><span class="note">'+esc(q[4])+'</span>':''):esc(q[3]))+'</td><td class="n">'+esc(q[5])+'</td></tr>').join('')}
+
+function route(){const h=location.hash.slice(1);const isO=h.startsWith('officer-'),isM=h==='methodology';
+ $('v-home').hidden=isO||isM;$('v-off').hidden=!isO;$('v-meth').hidden=!isM;
+ $('nv-o').toggleAttribute('aria-current',!isM);$('nv-m').toggleAttribute('aria-current',isM);
+ if(isO){officer(h.slice(8));window.scrollTo(0,0)}else{document.title='Police Misconduct Files';if(isM){meth();window.scrollTo(0,0)}else render()}}
+
+function fresh(){offMap=new Map(O.map(o=>[o.id,o]));opts();agf='';shown=25;meth();route()}
+['q','fa','fy','ft','fo'].forEach(id=>$(id).addEventListener('input',()=>{shown=25;render()}));
+$('ags').addEventListener('click',e=>{const b=e.target.closest('.ag');if(!b)return;agf=agf===b.dataset.a?'':b.dataset.a;shown=25;render()});
+$('active').addEventListener('click',e=>{if(e.target.id!=='clr')return;['q','fa','fy','ft','fo'].forEach(id=>$(id).value='');agf='';shown=25;render()});
+$('more').addEventListener('click',()=>{shown+=25;render()});
+window.addEventListener('hashchange',route);
+const get=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.text()});
+Promise.all([get('data/incidents.csv'),get('data/requests.csv')]).then(([inc,req])=>{
+ loadCSV(inc);
+ const rq=parseCSV(req),h=rq[0].map(x=>x.trim().toLowerCase()),c=n=>h.indexOf(n);
+ REQ=rq.slice(1).map(r=>[r[c('agency')],r[c('date filed')],r[c('date of response')],r[c('status')],r[c('exemptions cited')],r[c('officer complaints in database')],r[c('notes')]].map(v=>(v??'').trim()));
+ fresh();
+}).catch(err=>{$('hl').textContent='The data could not be loaded';$('dek').textContent=err.message+'. If you opened this file directly, serve the folder over the web instead (see README).';});
+}
+</script>
+</body>
+</html>
