@@ -170,7 +170,7 @@ function verdict(v){const s=v.trim(),l=s.toLowerCase().replace('impropoer','impr
  if(l.startsWith('improper'))return['Improper conduct',(s.match(/\((.+)\)/)||[])[1]||''];
  if(l.startsWith('proper'))return['Proper conduct',''];
  if(l.startsWith('not inv'))return['Not investigated',''];return[s||'Unknown','']}
-function disc(d){const l=d.toLowerCase();if(!l||l==='none')return'None';if(l.includes('termin'))return'Termination';if(l.includes('suspen'))return'Suspension';if(l.includes('written'))return'Written reprimand';if(l.includes('take-home'))return'Loss of take-home car';if(l.includes('warning')&&!l.includes('verbal'))return'Formal warning';return'Verbal counseling or warning'}
+function disc(d){const l=d.toLowerCase();if(!l||l==='none')return'None';if(l.includes('not stated'))return'Not stated';if(l.includes('termin'))return'Termination';if(l.includes('suspen'))return'Suspension';if(l.includes('written'))return'Written reprimand';if(l.includes('take-home'))return'Loss of take-home car';if(l.includes('warning')&&!l.includes('verbal'))return'Formal warning';return'Verbal counseling or warning'}
 function link(u){u=u.trim().replace(/ /g,'%20');if(!u)return'';if(!/^https?:\/\//.test(u))u='https://archive.org/details/'+u;if(u.includes('archive.org/details/')&&!u.endsWith('/'))u+='/';return /^https:\/\//.test(u)?u:''}
 
 let PAGES=0;
