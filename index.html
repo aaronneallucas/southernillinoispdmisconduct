@@ -140,7 +140,7 @@ code{overflow-wrap:anywhere;font-size:14px}
    <h3>What the verdicts mean</h3>
    <p><b>Improper conduct:</b> the department found the officer violated policy. Where the finding covered only part of the complaint, the record says which part. <b>Proper conduct:</b> the department found the officer acted within policy. <b>Not investigated:</b> the records show no investigation of the complaint.</p>
    <h3>Matching officers</h3>
-   <p>The records do not include badge numbers, so officers are matched by name within each agency. Where the records use another name for the same officer, it is shown in parentheses.</p>
+   <p>Where we have an officer's Illinois Law Enforcement Training and Standards Board ID, it is used to match the officer across departments. Otherwise, officers are matched by name within each agency. Where the records use another name for the same officer, it is shown in parentheses.</p>
    <h3>Incidents with more than one officer</h3>
    <p>When one complaint named several officers, each officer's verdict and discipline is listed separately, so counts here are officer complaints, not incidents.</p>
    <h3>Limits</h3>
@@ -175,10 +175,10 @@ function link(u){u=u.trim().replace(/ /g,'%20');if(!u)return'';if(!/^https?:\/\/
 
 let PAGES=0;
 function build(rows){const om=new Map();O=[];C=[];const pg=new Map();
- rows.forEach(r=>{const[id,u,date,loc,ag,off,type,ver,dis,desc,pages]=r.map(x=>String(x??'').trim());if(!off&&!ag)return;if(u&&+pages)pg.set(u.replace(/\/page\/[^/]+\/?$/,'').replace(/\/$/,''),+pages);
+ rows.forEach(r=>{const[id,u,date,loc,ag,off,type,ver,dis,desc,pages,ptb]=r.map(x=>String(x??'').trim());if(!off&&!ag)return;if(u&&+pages)pg.set(u.replace(/\/page\/[^/]+\/?$/,'').replace(/\/$/,''),+pages);
   const name=off.replace(/\s*\(.*\)\s*/,'').trim()||'Unnamed',aka=(off.match(/\((.+)\)/)||[])[1]||'';const key=slug(ag)+'--'+slug(name);
-  let o=om.get(key);if(!o){o={id:key,name,aka,agency:ag||'Unknown agency'};om.set(key,o);O.push(o)}else if(aka&&!o.aka)o.aka=aka;
-  const[v,vn]=verdict(ver);C.push({id,oid:key,date,loc:loc||'Unknown',type:type||'Unspecified',outcome:v,vnote:vn,discipline:dis||'None',dcat:disc(dis),url:link(u),desc:desc||''})});PAGES=[...pg.values()].reduce((a,b)=>a+b,0)}
+  const agn=ag||'Unknown agency';let o=(ptb&&om.get('ptb:'+ptb))||om.get(key);if(!o){o={id:key,name,aka,ptb:'',ags:[],agency:''};om.set(key,o);O.push(o)}else if(aka&&!o.aka)o.aka=aka;if(ptb&&!o.ptb){o.ptb=ptb;om.set('ptb:'+ptb,o)}if(!o.ags.includes(agn)){o.ags.push(agn);o.agency=o.ags.join(', ')}
+  const[v,vn]=verdict(ver);C.push({id,oid:o.id,agency:agn,date,loc:loc||'Unknown',type:type||'Unspecified',outcome:v,vnote:vn,discipline:dis||'None',dcat:disc(dis),url:link(u),desc:desc||''})});PAGES=[...pg.values()].reduce((a,b)=>a+b,0)}
 
 function parseCSV(t){const rows=[];let row=[],f='',q=false;
  for(let i=0;i<t.length;i++){const ch=t[i];
@@ -189,18 +189,18 @@ function loadCSV(t){const rows=parseCSV(t);if(rows.length<2)throw new Error('Nee
  const h=rows[0].map(x=>x.trim().toLowerCase());const col=n=>h.indexOf(n);
  const want=['incident id (internal)','link (internal)','date (internal)','location','agency','officer','complaint type','verdict','discipline'];
  const miss=want.filter(n=>col(n)<0);if(miss.length)throw new Error('Missing columns: '+miss.join(', '));
- const dcol=col('description'),pcol=col('pages');const data=rows.slice(1).map(r=>want.map(n=>r[col(n)]??'').concat(dcol<0?'':(r[dcol]??''),pcol<0?'':(r[pcol]??''))).filter(r=>r[5].trim()||r[4].trim());if(!data.length)throw new Error('No rows with an officer or agency.');build(data);return data.length}
+ const dcol=col('description'),pcol=col('pages'),icol=col('ptb id (internal)');const data=rows.slice(1).map(r=>want.map(n=>r[col(n)]??'').concat(dcol<0?'':(r[dcol]??''),pcol<0?'':(r[pcol]??''),icol<0?'':(r[icol]??''))).filter(r=>r[5].trim()||r[4].trim());if(!data.length)throw new Error('No rows with an officer or agency.');build(data);return data.length}
 
 const yr=c=>c.date.slice(0,4);
 let offMap=new Map();const off=id=>offMap.get(id);
 const cnt=(a,k)=>a.reduce((m,x)=>(m[x[k]]=(m[x[k]]||0)+1,m),{});
 
 function opts(){const set=(id,lab,vals)=>{$(id).innerHTML='<option value="">'+lab+'</option>'+vals.map(v=>'<option>'+esc(v)+'</option>').join('')};
- set('fa','All agencies',[...new Set(O.map(o=>o.agency))].sort());set('fy','All years',[...new Set(C.map(yr))].filter(Boolean).sort().reverse());
+ set('fa','All agencies',[...new Set(C.map(c=>c.agency))].sort());set('fy','All years',[...new Set(C.map(yr))].filter(Boolean).sort().reverse());
  set('ft','All types',[...new Set(C.map(c=>c.type))].sort());set('fo','All verdicts',[...new Set([...OUT,...C.map(c=>c.outcome)])].filter(v=>C.some(c=>c.outcome===v)))}
 
 function filt(skipA){const q=$('q').value.trim().toLowerCase(),a=$('fa').value,y=$('fy').value,t=$('ft').value,o=$('fo').value;
- return C.filter(c=>{const p=off(c.oid);return(!a||p.agency===a)&&(skipA||!agf||p.agency===agf)&&(!y||yr(c)===y)&&(!t||c.type===t)&&(!o||c.outcome===o)&&(!q||p.name.toLowerCase().includes(q)||p.aka.toLowerCase().includes(q))})}
+ return C.filter(c=>{const p=off(c.oid);return(!a||c.agency===a)&&(skipA||!agf||c.agency===agf)&&(!y||yr(c)===y)&&(!t||c.type===t)&&(!o||c.outcome===o)&&(!q||p.name.toLowerCase().includes(q)||p.aka.toLowerCase().includes(q))})}
 
 const col=o=>OC[o]||'var(--mute)';
 const mini=m=>{const t=Object.values(m).reduce((s,v)=>s+v,0)||1;return '<div class="mini" aria-hidden="true">'+Object.keys(m).sort((a,b)=>OUT.indexOf(a)-OUT.indexOf(b)).map(k=>'<i style="width:'+(m[k]/t*100)+'%;background:'+col(k)+'"></i>').join('')+'</div>'};
@@ -209,7 +209,7 @@ const bars=(id,obj,redKey)=>{const e=Object.entries(obj).sort((a,b)=>b[1].n-a[1]
  $(id).innerHTML=e.map(([k,v])=>'<div><span>'+esc(k)+'</span><span class="tr" style="width:'+(v.n/m*100)+'%">'+(redKey?'<i style="width:'+(v.r/v.n*100)+'%;background:var(--red)"></i><i style="flex:1;background:var(--ok)"></i>':'<i style="flex:1;background:var(--ink)"></i>')+'</span><em>'+v.n+'</em></div>').join('')||'<p class="note">Nothing to show.</p>'};
 
 function render(){const f=filt(),oc=cnt(f,'outcome'),imp=oc['Improper conduct']||0,ni=oc['Not investigated']||0;
- const inc=new Set(f.map(c=>c.id)).size,ags=new Set(f.map(c=>off(c.oid).agency));
+ const inc=new Set(f.map(c=>c.id)).size,ags=new Set(f.map(c=>c.agency));
  const offs=new Map();f.forEach(c=>{const e=offs.get(c.oid)||{n:0,m:{},last:''};e.n++;e.m[c.outcome]=(e.m[c.outcome]||0)+1;if(c.date>e.last)e.last=c.date;offs.set(c.oid,e)});
  const fil=$('q').value||$('fa').value||$('fy').value||$('ft').value||$('fo').value||agf;
  const tc={};f.forEach(c=>{const x=tc[c.type]??={n:0,r:0,ni:0};x.n++;if(c.outcome==='Improper conduct')x.r++;if(c.outcome==='Not investigated')x.ni++});
@@ -218,7 +218,7 @@ function render(){const f=filt(),oc=cnt(f,'outcome'),imp=oc['Improper conduct']|
  $('dek').textContent=f.length?(finding+'. '+f.length+' officer complaints from '+inc+' incidents at '+ags.size+' agenc'+(ags.size===1?'y':'ies')+(fil?' match your filters':'')+'. Departments found improper conduct in '+imp+' ('+pct(imp,f.length)+'%) and did not investigate '+ni+'.'+(cleared&&cleared[1].ni?' '+cleared[1].ni+' of the '+cleared[0].toLowerCase()+' complaints were never investigated.':'')+' Search any officer to see each complaint and the original records.'):'Try removing a filter.';
  $('figs').innerHTML=[[f.length,'officer complaints'],[offs.size,'officers named'],[imp,'improper conduct','hot'],[ni,'not investigated'],[ags.size,'agencies']].map(x=>'<div class="'+(x[2]||'')+'"><strong>'+x[0]+'</strong><span>'+x[1]+'</span></div>').join('');
  $('key').innerHTML=Object.keys(OC).map(k=>'<span><i style="background:'+OC[k]+'"></i>'+k+' '+(oc[k]||0)+'</span>').join('');
- const fa=filt(true),ga={};fa.forEach(c=>(ga[off(c.oid).agency]??=[]).push(c));
+ const fa=filt(true),ga={};fa.forEach(c=>(ga[c.agency]??=[]).push(c));
  $('ags').innerHTML=Object.entries(ga).sort((a,b)=>b[1].length-a[1].length).map(([a,cs])=>'<button class="ag'+(agf===a?' on':'')+'" data-a="'+esc(a)+'" aria-pressed="'+(agf===a)+'"><span>'+esc(a)+'</span><span class="blk">'+cs.slice().sort((x,y)=>OUT.indexOf(x.outcome)-OUT.indexOf(y.outcome)).map(c=>'<i style="background:'+col(c.outcome)+'" title="'+esc(off(c.oid).name+' · '+c.type+' · '+c.outcome)+'"></i>').join('')+'</span><em>'+cs.length+'</em></button>').join('')||'<p class="note">No agencies match.</p>';
  if(!$('fa').value&&!agf&&!$('q').value){const den=REQ.filter(q=>q[3]==='Denied');$('ags').insertAdjacentHTML('beforeend',den.map(q=>'<div class="ag" style="cursor:default"><span>'+esc(q[0])+'</span><span class="note" style="margin:0">Records request denied</span><em>–</em></div>').join(''))}
  bars('tb',tc,true);
@@ -238,7 +238,7 @@ function officer(id){const o=off(id);if(!o){$('off').innerHTML='<h1>Officer not 
   return '<i title="'+esc(c.date+' · '+c.type+' · '+c.outcome)+'" style="left:'+x+'%;bottom:'+(h*18-4)+'px;background:'+col(c.outcome)+'"></i>'}).join('');
  const ticks=ys.map(y=>'<span style="left:'+((y-y0)/(y1-y0)*100)+'%">'+esc(y)+'</span>').join('');
  const hmax=Math.max(1,...Object.values(stack));
- $('off').innerHTML='<p><a href="#overview">← All officers</a></p><div class="ohead"><div><h1>'+esc(o.name)+'</h1><dl class="meta"><dt>Agency</dt><dd>'+esc(o.agency)+'</dd>'+(o.aka?'<dt>Also named</dt><dd>'+esc(o.aka)+'</dd>':'')+'<dt>Most recent</dt><dd>'+esc(cs[0]?.date||'–')+'</dd></dl></div>'+
+ $('off').innerHTML='<p><a href="#overview">← All officers</a></p><div class="ohead"><div><h1>'+esc(o.name)+'</h1><dl class="meta"><dt>'+(o.ags.length>1?'Agencies':'Agency')+'</dt><dd>'+esc(o.agency)+'</dd>'+(o.aka?'<dt>Also named</dt><dd>'+esc(o.aka)+'</dd>':'')+'<dt>Most recent</dt><dd>'+esc(cs[0]?.date||'–')+'</dd></dl></div>'+
   '<div class="figs" style="margin:0"><div><strong>'+cs.length+'</strong><span>complaints</span></div><div class="hot"><strong>'+(m['Improper conduct']||0)+'</strong><span>improper conduct</span></div><div><strong>'+(m['Not investigated']||0)+'</strong><span>not investigated</span></div></div></div>'+
   '<h3 style="margin-top:30px">Complaints over time</h3><div class="key">'+Object.keys(OC).map(k=>'<span><i style="background:'+OC[k]+'"></i>'+k+' '+(m[k]||0)+'</span>').join('')+'</div><div class="tl" style="height:'+(hmax*18+30)+'px">'+dots+ticks+'</div>'+
   '<p class="caveat">A complaint is an allegation. Only a finding of improper conduct means the department concluded misconduct occurred. Each record links to the documents the department released.</p>'+
