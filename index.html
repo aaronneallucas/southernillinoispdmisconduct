@@ -173,11 +173,12 @@ function verdict(v){const s=v.trim(),l=s.toLowerCase().replace('impropoer','impr
 function disc(d){const l=d.toLowerCase();if(!l||l==='none')return'None';if(l.includes('termin'))return'Termination';if(l.includes('suspen'))return'Suspension';if(l.includes('written'))return'Written reprimand';if(l.includes('take-home'))return'Loss of take-home car';if(l.includes('warning')&&!l.includes('verbal'))return'Formal warning';return'Verbal counseling or warning'}
 function link(u){u=u.trim().replace(/ /g,'%20');if(!u)return'';if(!/^https?:\/\//.test(u))u='https://archive.org/details/'+u;if(u.includes('archive.org/details/')&&!u.endsWith('/'))u+='/';return /^https:\/\//.test(u)?u:''}
 
-function build(rows){const om=new Map();O=[];C=[];
- rows.forEach(r=>{const[id,u,date,loc,ag,off,type,ver,dis,desc]=r.map(x=>String(x??'').trim());if(!off&&!ag)return;
+let PAGES=0;
+function build(rows){const om=new Map();O=[];C=[];const pg=new Map();
+ rows.forEach(r=>{const[id,u,date,loc,ag,off,type,ver,dis,desc,pages]=r.map(x=>String(x??'').trim());if(!off&&!ag)return;if(u&&+pages)pg.set(u.replace(/\/page\/[^/]+\/?$/,'').replace(/\/$/,''),+pages);
   const name=off.replace(/\s*\(.*\)\s*/,'').trim()||'Unnamed',aka=(off.match(/\((.+)\)/)||[])[1]||'';const key=slug(ag)+'--'+slug(name);
   let o=om.get(key);if(!o){o={id:key,name,aka,agency:ag||'Unknown agency'};om.set(key,o);O.push(o)}else if(aka&&!o.aka)o.aka=aka;
-  const[v,vn]=verdict(ver);C.push({id,oid:key,date,loc:loc||'Unknown',type:type||'Unspecified',outcome:v,vnote:vn,discipline:dis||'None',dcat:disc(dis),url:link(u),desc:desc||''})})}
+  const[v,vn]=verdict(ver);C.push({id,oid:key,date,loc:loc||'Unknown',type:type||'Unspecified',outcome:v,vnote:vn,discipline:dis||'None',dcat:disc(dis),url:link(u),desc:desc||''})});PAGES=[...pg.values()].reduce((a,b)=>a+b,0)}
 
 function parseCSV(t){const rows=[];let row=[],f='',q=false;
  for(let i=0;i<t.length;i++){const ch=t[i];
@@ -188,7 +189,7 @@ function loadCSV(t){const rows=parseCSV(t);if(rows.length<2)throw new Error('Nee
  const h=rows[0].map(x=>x.trim().toLowerCase());const col=n=>h.indexOf(n);
  const want=['incident id (internal)','link (internal)','date (internal)','location','agency','officer','complaint type','verdict','discipline'];
  const miss=want.filter(n=>col(n)<0);if(miss.length)throw new Error('Missing columns: '+miss.join(', '));
- const dcol=col('description');const data=rows.slice(1).map(r=>want.map(n=>r[col(n)]??'').concat(dcol<0?'':(r[dcol]??''))).filter(r=>r[5].trim()||r[4].trim());if(!data.length)throw new Error('No rows with an officer or agency.');build(data);return data.length}
+ const dcol=col('description'),pcol=col('pages');const data=rows.slice(1).map(r=>want.map(n=>r[col(n)]??'').concat(dcol<0?'':(r[dcol]??''),pcol<0?'':(r[pcol]??''))).filter(r=>r[5].trim()||r[4].trim());if(!data.length)throw new Error('No rows with an officer or agency.');build(data);return data.length}
 
 const yr=c=>c.date.slice(0,4);
 let offMap=new Map();const off=id=>offMap.get(id);
@@ -213,8 +214,8 @@ function render(){const f=filt(),oc=cnt(f,'outcome'),imp=oc['Improper conduct']|
  const fil=$('q').value||$('fa').value||$('fy').value||$('ft').value||$('fo').value||agf;
  const tc={};f.forEach(c=>{const x=tc[c.type]??={n:0,r:0,ni:0};x.n++;if(c.outcome==='Improper conduct')x.r++;if(c.outcome==='Not investigated')x.ni++});
  const cleared=Object.entries(tc).filter(([k,v])=>v.n>=3&&v.r===0).sort((a,b)=>b[1].n-a[1].n)[0];
- $('hl').textContent=f.length?(cleared?'None of the '+cleared[1].n+' '+cleared[0].toLowerCase()+' complaints ended in a finding of misconduct':pct(imp,f.length)+'% of '+(fil?'matching ':'')+'complaints ended in a finding of improper conduct'):'No complaints match these filters';
- $('dek').textContent=f.length?(f.length+' officer complaints from '+inc+' incidents at '+ags.size+' agenc'+(ags.size===1?'y':'ies')+(fil?' match your filters':'')+'. Departments found improper conduct in '+imp+' ('+pct(imp,f.length)+'%) and did not investigate '+ni+'.'+(cleared&&cleared[1].ni?' '+cleared[1].ni+' of the '+cleared[0].toLowerCase()+' complaints were never investigated.':'')+' Search any officer to see each complaint and the original records.'):'Try removing a filter.';
+ $('hl').textContent=PAGES?'Explore '+PAGES.toLocaleString()+' pages of police misconduct records':'Southern Illinois police misconduct records';const finding=f.length?(cleared?'None of the '+cleared[1].n+' '+cleared[0].toLowerCase()+' complaints ended in a finding of misconduct':pct(imp,f.length)+'% of '+(fil?'matching ':'')+'complaints ended in a finding of improper conduct'):'No complaints match these filters';
+ $('dek').textContent=f.length?(finding+'. '+f.length+' officer complaints from '+inc+' incidents at '+ags.size+' agenc'+(ags.size===1?'y':'ies')+(fil?' match your filters':'')+'. Departments found improper conduct in '+imp+' ('+pct(imp,f.length)+'%) and did not investigate '+ni+'.'+(cleared&&cleared[1].ni?' '+cleared[1].ni+' of the '+cleared[0].toLowerCase()+' complaints were never investigated.':'')+' Search any officer to see each complaint and the original records.'):'Try removing a filter.';
  $('figs').innerHTML=[[f.length,'officer complaints'],[offs.size,'officers named'],[imp,'improper conduct','hot'],[ni,'not investigated'],[ags.size,'agencies']].map(x=>'<div class="'+(x[2]||'')+'"><strong>'+x[0]+'</strong><span>'+x[1]+'</span></div>').join('');
  $('key').innerHTML=Object.keys(OC).map(k=>'<span><i style="background:'+OC[k]+'"></i>'+k+' '+(oc[k]||0)+'</span>').join('');
  const fa=filt(true),ga={};fa.forEach(c=>(ga[off(c.oid).agency]??=[]).push(c));
